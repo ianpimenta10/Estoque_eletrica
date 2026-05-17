@@ -5,12 +5,13 @@ import {
   ArrowUpCircle, ArrowDownCircle, Activity
 } from 'lucide-react';
 
-const API_URL = 'http://localhost:8000';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 function App() {
   const [produtos, setProdutos] = useState([]);
   const [alertas, setAlertas] = useState([]);
   const [busca, setBusca] = useState('');
+  const [cotacaoDolar, setCotacaoDolar] = useState(null);
   
   // Modals state
   const [showCadastro, setShowCadastro] = useState(false);
@@ -35,6 +36,12 @@ function App() {
       setProdutos(resProd.data);
       const resAlertas = await axios.get(`${API_URL}/alertas`);
       setAlertas(resAlertas.data);
+      try {
+        const resDolar = await axios.get(`${API_URL}/cotacao-dolar`);
+        setCotacaoDolar(resDolar.data.valor_em_reais);
+      } catch (e) {
+        console.error('Erro ao buscar cotação', e);
+      }
     } catch (error) {
       console.error('Erro ao carregar dados:', error);
     }
@@ -143,6 +150,18 @@ function App() {
             <div>
               <p className={`text-sm font-medium ${alertas.length > 0 ? 'text-rose-600' : 'text-gray-500'}`}>Alertas de Reposição</p>
               <h3 className={`text-2xl font-bold ${alertas.length > 0 ? 'text-rose-700' : 'text-gray-800'}`}>{alertas.length}</h3>
+            </div>
+          </div>
+
+          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex items-center gap-4">
+            <div className="bg-amber-100 p-4 rounded-full">
+              <span className="text-amber-600 font-bold text-xl">$</span>
+            </div>
+            <div>
+              <p className="text-sm text-gray-500 font-medium">Cotação do Dólar</p>
+              <h3 className="text-2xl font-bold text-gray-800">
+                {cotacaoDolar ? `R$ ${cotacaoDolar.toFixed(2)}` : 'Carregando...'}
+              </h3>
             </div>
           </div>
         </div>

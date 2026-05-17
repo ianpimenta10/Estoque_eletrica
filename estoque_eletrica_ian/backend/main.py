@@ -2,6 +2,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import List
+import requests
 
 app = FastAPI(title="Estoque Elétrica API")
 
@@ -54,3 +55,15 @@ def atualizar_quantidade(codigo: str, atualizacao: ProdutoAtualizar):
 def listar_alertas():
     alertas = [p for p in banco_produtos if p.quantidade_atual <= p.quantidade_minima]
     return alertas
+
+@app.get("/cotacao-dolar")
+def obter_cotacao_dolar():
+    try:
+        # API Pública e gratuita de cotação de moedas
+        response = requests.get("https://economia.awesomeapi.com.br/last/USD-BRL")
+        response.raise_for_status()
+        data = response.json()
+        valor_dolar = float(data["USDBRL"]["bid"])
+        return {"moeda": "USD", "valor_em_reais": valor_dolar}
+    except Exception as e:
+        raise HTTPException(status_code=503, detail="Erro ao conectar com API externa de cotação.")

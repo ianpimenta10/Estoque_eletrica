@@ -1,4 +1,5 @@
 from fastapi.testclient import TestClient
+from unittest.mock import patch
 from main import app, banco_produtos
 
 client = TestClient(app)
@@ -37,3 +38,19 @@ def test_atualizar_estoque():
     res2 = client.patch("/produtos/002", json={"quantidade": 20})
     assert res2.status_code == 200
     assert res2.json()["produto"]["quantidade_atual"] == 60
+
+@patch("main.requests.get")
+def test_cotacao_dolar_integracao(mock_get):
+    # Mockando a resposta da API pública
+    mock_get.return_value.status_code = 200
+    mock_get.return_value.json.return_value = {
+        "USDBRL": {"bid": "5.10"}
+    }
+    
+    response = client.get("/cotacao-dolar")
+    
+    assert response.status_code == 200
+    data = response.json()
+    assert data["moeda"] == "USD"
+    assert data["valor_em_reais"] == 5.10
+    mock_get.assert_called_once_with("https://economia.awesomeapi.com.br/last/USD-BRL")
